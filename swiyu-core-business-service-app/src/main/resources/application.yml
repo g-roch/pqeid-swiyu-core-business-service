@@ -15,7 +15,7 @@ app:
   trust-registry:
     data-service-base-url: ${TRUST_REGISTRY_DATA_SERVICE_BASE_URL:}
   signature:
-    accepted-algorithms: ${ACCEPTED_SIGNATURE_ALGORITHMS:ML-DSA-44,ML-DSA-65-ES256} # PQEID policy; contract = drop ML-DSA-44
+    accepted-algorithms: ${ACCEPTED_SIGNATURE_ALGORITHMS:ML-DSA-65-ES256} # PQEID policy (contract phase)
   jobs:
     trust-additional-dids-submission-cleanup-interval: 1m
     trust-onboarding-submission-cleanup-interval: 1m

@@ -11,12 +11,13 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * PQEID: JWS algorithms the registry accepts for issuer-signed writes (status lists,
- * identifiers). Expand phase: ML-DSA-44 + composite; contract = drop ML-DSA-44 (config only).
+ * identifiers). Contract phase: only the hybrid composite; ML-DSA-44 is accepted only if
+ * this list names it explicitly.
  */
 @Validated
 @ConfigurationProperties(prefix = "app.signature")
 public record SignaturePolicyProperties(
-    @NotEmpty @DefaultValue({ "ML-DSA-44", "ML-DSA-65-ES256" }) List<String> acceptedAlgorithms
+    @NotEmpty @DefaultValue({ "ML-DSA-65-ES256" }) List<String> acceptedAlgorithms
 ) {
     /** The policy as nimbus algorithms. */
     public Set<JWSAlgorithm> acceptedJwsAlgorithms() {

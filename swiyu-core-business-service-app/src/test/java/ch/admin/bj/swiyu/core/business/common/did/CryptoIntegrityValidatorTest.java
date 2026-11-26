@@ -46,7 +46,7 @@ class CryptoIntegrityValidatorTest {
     void beforeEach() {
         didPublicKeyLoader = mock(DidPublicKeyLoader.class);
         cryptoIntegrityValidator = new CryptoIntegrityValidator(didPublicKeyLoader,
-            new SignaturePolicyProperties(java.util.List.of("ML-DSA-44", "ML-DSA-65-ES256")));
+            new SignaturePolicyProperties(java.util.List.of("ML-DSA-65-ES256")));
     }
 
     /** A JWT with kid {@code kid}, signed by {@code signer} under {@code alg}. */
@@ -74,9 +74,9 @@ class CryptoIntegrityValidatorTest {
     /** Signed by A, but the DID publishes B: an accepted key type, a wrong signature. */
     @Test
     void validate_failsWithMismatchingKeyMaterialId() throws Exception {
-        var a = new MLDSAKeyGenerator(JWSAlgorithm.ML_DSA_44).generate();
-        var b = new MLDSAKeyGenerator(JWSAlgorithm.ML_DSA_44).generate();
-        var jwt = signed(JWSAlgorithm.ML_DSA_44, "did:example:123#suffix", new MLDSASigner(a));
+        var a = composite();
+        var b = composite();
+        var jwt = signed(JWSAlgorithm.ML_DSA_65_ES256, "did:example:123#suffix", new CompositeSigner(a));
         when(didPublicKeyLoader.loadJWK("did:example:123#suffix")).thenReturn(b.toPublicJWK());
 
         Assertions.assertThatExceptionOfType(CryptoIntegrityValidationFailedException.class)
@@ -84,10 +84,14 @@ class CryptoIntegrityValidatorTest {
             .withMessageContaining("Public key verification failed");
     }
 
+    private static CompositeMLDSAKey composite() throws Exception {
+        var kp = java.security.KeyPairGenerator.getInstance("MLDSA65-ECDSA-P256-SHA512", "BC").generateKeyPair();
+        return CompositeMLDSAKey.fromJCA(kp.getPublic(), kp.getPrivate());
+    }
+
     @Test
     void validate_compositeSignedWrite_succeeds() throws Exception {
-        var kp = java.security.KeyPairGenerator.getInstance("MLDSA65-ECDSA-P256-SHA512", "BC").generateKeyPair();
-        var key = CompositeMLDSAKey.fromJCA(kp.getPublic(), kp.getPrivate());
+        var key = composite();
         var jwt = signed(JWSAlgorithm.ML_DSA_65_ES256, "did:example:123#key-1", new CompositeSigner(key));
         when(didPublicKeyLoader.loadJWK("did:example:123#key-1")).thenReturn(key.toPublicJWK());
 
@@ -108,10 +112,9 @@ class CryptoIntegrityValidatorTest {
             .withMessageContaining("not accepted");
     }
 
+    /** Default (contract) policy: an earlier pure ML-DSA-44 issuer write is refused. */
     @Test
     void validate_contractPolicy_refusesMldsa44() throws Exception {
-        cryptoIntegrityValidator = new CryptoIntegrityValidator(didPublicKeyLoader,
-            new SignaturePolicyProperties(java.util.List.of("ML-DSA-65-ES256")));
         var key = new MLDSAKeyGenerator(JWSAlgorithm.ML_DSA_44).generate();
         var jwt = signed(JWSAlgorithm.ML_DSA_44, "did:example:123#k", new MLDSASigner(key));
         when(didPublicKeyLoader.loadJWK("did:example:123#k")).thenReturn(key.toPublicJWK());
